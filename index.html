@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karnival STEM Generasi Madani 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .wheel-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            margin: 0 auto;
+            filter: drop-shadow(0 0 20px rgba(0,255,255,0.3));
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            transition: transform 4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 8px solid white;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.6);
+            background: #f0f0f0;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 50px;
+            background-color: #ff3366;
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+            z-index: 10;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5));
+        }
+
+        .center-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #fff, #ddd);
+            border-radius: 50%;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            border: 5px solid #ff3366;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            transition: all 0.2s;
+        }
+        
+        .center-btn:hover:not(:disabled) {
+            transform: translate(-50%, -50%) scale(1.1);
+            background: radial-gradient(circle, #fff, #eee);
+        }
+
+        .center-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+            background: #999;
+            border-color: #666;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        /* Custom Scrollbar for results */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .active-school {
+            animation: pulse 2s infinite;
+            border-color: #4ade80 !important;
+            background: rgba(74, 222, 128, 0.2) !important;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+        }
+
+        .completed-school {
+            opacity: 0.6;
+        }
+
+        /* Confetti Canvas z-index */
+        canvas#confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400 drop-shadow-lg">
+                KARNIVAL STEM GENERASI MADANI 2026
+            </h1>
+            <h2 class="text-2xl md:text-3xl font-semibold text-gray-200">SEKOLAH RENDAH</h2>
+            <div class="mt-4 inline-block bg-pink-600 px-6 py-2 rounded-full shadow-lg">
+                <h3 class="text-xl font-bold">ACARA: INNOVATORS OF TOMORROW</h3>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Panel: Turn Queue -->
+            <div class="lg:col-span-3 glass-panel p-6 flex flex-col h-[600px]">
+                <h3 class="text-xl font-bold mb-4 text-center border-b border-white/20 pb-2">Giliran Memutar</h3>
+                <div id="turnQueue" class="flex-1 overflow-y-auto space-y-2 pr-2">
+                    <!-- School turns will be populated here -->
+                </div>
+            </div>
+
+            <!-- Middle Panel: Wheel -->
+            <div class="lg:col-span-5 flex flex-col items-center justify-center glass-panel p-8 relative">
+                
+                <div id="currentSpinnerDisplay" class="mb-8 text-center h-20 flex flex-col justify-end">
+                    <p class="text-sm text-gray-300 mb-1">Sekolah yang sedang memutar:</p>
+                    <h2 id="currentSchoolName" class="text-2xl font-bold text-green-400">Bersedia...</h2>
+                </div>
+
+                <div class="wheel-container">
+                    <div class="pointer"></div>
+                    <canvas id="wheel"></canvas>
+                    <button id="spinBtn" class="center-btn text-xl shadow-inner">SPIN!</button>
+                </div>
+
+                <!-- Result Modal / Overlay -->
+                <div id="resultOverlay" class="absolute inset-0 bg-black/80 rounded-20 flex flex-col items-center justify-center z-50 hidden rounded-2xl backdrop-blur-sm transition-opacity duration-300">
+                    <h3 class="text-3xl font-bold text-white mb-2">Tahniah!</h3>
+                    <p id="resultSchool" class="text-xl text-gray-300 mb-4 text-center px-4"></p>
+                    <div class="text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-orange-500 drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)] mb-8" id="resultNumber"></div>
+                    <button id="continueBtn" class="bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-105">
+                        Teruskan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Analysis & Record -->
+            <div class="lg:col-span-4 glass-panel p-6 flex flex-col h-[600px]">
+                <h3 class="text-xl font-bold mb-4 text-center border-b border-white/20 pb-2 flex justify-between items-center">
+                    <span>Rekod Undian</span>
+                    <span id="progressText" class="text-sm bg-blue-600/50 px-3 py-1 rounded-full">0/10</span>
+                </h3>
+                
+                <div class="overflow-x-auto flex-1">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/20 text-gray-300">
+                                <th class="py-3 px-2 font-semibold">Sekolah</th>
+                                <th class="py-3 px-2 font-semibold text-center w-24">Nombor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordTableBody">
+                            <!-- Records will go here -->
+                            <tr>
+                                <td colspan="2" class="py-8 text-center text-gray-400 italic">Belum ada undian dibuat.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-white/20">
+                    <p class="text-sm text-gray-300 mb-2">Nombor Yang Tinggal:</p>
+                    <div id="numbersLeft" class="flex flex-wrap gap-2">
+                        <!-- Number chips -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // State
+        const schools = [
+            "SK GAS",
+            "SK ST MARY TOWN (M)",
+            "SK ST MARY CONVENT",
+            "SK TAMAN RIMBA",
+            "SK MAWAR",
+            "SK SRI TANJUNG PAPAT 1",
+            "SK SUNGAI ANIB III",
+            "SK ST MONICA",
+            "SK SUNG SIEW",
+            "SK MELANTA JAYA"
+        ];
+        
+        let availableNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        let records = [];
+        let currentTurnIndex = 0;
+        let isSpinning = false;
+        let currentRotation = 0;
+        
+        // Colors for wheel slices
+        const colors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#FDCB6E', 
+            '#6C5CE7', '#FF8ED4', '#00B894', '#E17055',
+            '#0984E3', '#B2BEC3'
+        ];
+
+        // DOM Elements
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const turnQueueEl = document.getElementById('turnQueue');
+        const currentSchoolNameEl = document.getElementById('currentSchoolName');
+        const recordTableBody = document.getElementById('recordTableBody');
+        const numbersLeftEl = document.getElementById('numbersLeft');
+        const progressText = document.getElementById('progressText');
+        
+        const resultOverlay = document.getElementById('resultOverlay');
+        const resultSchool = document.getElementById('resultSchool');
+        const resultNumber = document.getElementById('resultNumber');
+        const continueBtn = document.getElementById('continueBtn');
+
+        // Setup Canvas Resolution for sharpness
+        canvas.width = 400;
+        canvas.height = 400;
+
+        function initQueue() {
+            turnQueueEl.innerHTML = '';
+            schools.forEach((school, index) => {
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-lg border border-white/10 bg-black/20 transition-all ${index === 0 ? 'active-school' : ''}`;
+                div.id = `queue-item-${index}`;
+                div.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold mr-3">${index + 1}</span>
+                        <span class="font-medium text-sm md:text-base">${school}</span>
+                    </div>
+                `;
+                turnQueueEl.appendChild(div);
+            });
+            updateCurrentSpinnerDisplay();
+        }
+
+        function updateCurrentSpinnerDisplay() {
+            if (currentTurnIndex < schools.length) {
+                currentSchoolNameEl.textContent = schools[currentTurnIndex];
+                spinBtn.disabled = false;
+            } else {
+                currentSchoolNameEl.textContent = "Semua sekolah telah selesai!";
+                currentSchoolNameEl.className = "text-2xl font-bold text-yellow-400";
+                spinBtn.disabled = true;
+                spinBtn.textContent = "TAMAT";
+            }
+        }
+
+        function updateQueueUI() {
+            // Mark previous as completed
+            if (currentTurnIndex > 0) {
+                const prev = document.getElementById(`queue-item-${currentTurnIndex - 1}`);
+                if (prev) {
+                    prev.classList.remove('active-school');
+                    prev.classList.add('completed-school');
+                    // Add checkmark
+                    const numBadge = prev.querySelector('.rounded-full');
+                    if(numBadge) {
+                        numBadge.innerHTML = '✓';
+                        numBadge.classList.add('bg-green-500/50', 'text-green-200');
+                    }
+                }
+            }
+            
+            // Highlight current
+            if (currentTurnIndex < schools.length) {
+                const curr = document.getElementById(`queue-item-${currentTurnIndex}`);
+                if (curr) {
+                    curr.classList.add('active-school');
+                    curr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        }
+
+        function updateNumbersLeftUI() {
+            numbersLeftEl.innerHTML = '';
+            // Show all 1-10, dimming the used ones for better visual feedback
+            for (let i = 1; i <= 10; i++) {
+                const span = document.createElement('span');
+                const isAvailable = availableNumbers.includes(i);
+                span.className = `w-10 h-10 flex items-center justify-center rounded-full font-bold text-sm transition-all ${
+                    isAvailable 
+                    ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md' 
+                    : 'bg-gray-700/50 text-gray-500 line-through'
+                }`;
+                span.textContent = i;
+                numbersLeftEl.appendChild(span);
+            }
+        }
+
+        function updateRecordsUI() {
+            if (records.length === 0) return;
+            
+            recordTableBody.innerHTML = '';
+            
+            // Sort records by number for analysis
+            const sortedRecords = [...records].sort((a, b) => a.number - b.number);
+            
+            sortedRecords.forEach(record => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-white/10 hover:bg-white/5 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-3 px-2 text-sm md:text-base">${record.school}</td>
+                    <td class="py-3 px-2 text-center">
+                        <span class="inline-block w-8 h-8 leading-8 rounded-full bg-blue-500/30 border border-blue-400 font-bold text-blue-200">
+                            ${record.number}
+                        </span>
+                    </td>
+                `;
+                recordTableBody.appendChild(tr);
+            });
+
+            progressText.textContent = `${records.length}/10`;
+        }
+
+        function drawWheel() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (availableNumbers.length === 0) {
+                // Draw empty wheel
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = '#333';
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.font = '24px Poppins';
+                ctx.textAlign = 'center';
+                ctx.fillText('SELESAI', centerX, centerY);
+                return;
+            }
+
+            const sliceAngle = (2 * Math.PI) / availableNumbers.length;
+
+            for (let i = 0; i < availableNumbers.length; i++) {
+                const startAngle = i * sliceAngle;
+                const endAngle = (i + 1) * sliceAngle;
+
+                // Draw slice
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                
+                // Use a consistent color based on the number itself so it doesn't change color wildly
+                ctx.fillStyle = colors[(availableNumbers[i] - 1) % colors.length];
+                ctx.fill();
+                
+                // Draw border
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                // Draw text
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                // Rotate to center of slice
+                const textAngle = startAngle + (sliceAngle / 2);
+                ctx.rotate(textAngle);
+                
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 32px Poppins';
+                
+                // Add text shadow for visibility
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 2;
+                
+                ctx.fillText(availableNumbers[i].toString(), radius - 30, 10);
+                ctx.restore();
+            }
+        }
+
+        function spin() {
+            if (isSpinning || currentTurnIndex >= schools.length || availableNumbers.length === 0) return;
+            
+            isSpinning = true;
+            spinBtn.disabled = true;
+
+            // Calculate rotations
+            const spinDuration = 4000; // 4 seconds matching CSS transition
+            const extraSpins = 5; // Spin 5 times fully before stopping
+            
+            // Select a random index from available numbers
+            const selectedIndex = Math.floor(Math.random() * availableNumbers.length);
+            const selectedNumber = availableNumbers[selectedIndex];
+            
+            // Calculate slice angle based on current available numbers
+            const sliceAngle = 360 / availableNumbers.length;
+            
+            // The slice to win is selectedIndex. 
+            // We need the center of that slice to stop at the top (270 degrees or -90 degrees in JS canvas relative terms).
+            // Canvas 0 degrees is right. Top is 270 degrees.
+            
+            // Calculate where the center of the target slice is currently pointing (assuming starting rotation 0)
+            const targetSliceCenterAngle = (selectedIndex * sliceAngle) + (sliceAngle / 2);
+            
+            // We want targetSliceCenterAngle + finalRotation % 360 to equal 270 (top)
+            // Or more simply, final rotation needs to push the target slice to the top.
+            // Since pointer is at top, we need to rotate backwards relative to the slice position.
+            
+            const stopAngle = 270 - targetSliceCenterAngle;
+            
+            // Add extra spins and current rotation offset to ensure it spins forward visually
+            const totalRotation = currentRotation + (360 * extraSpins) + stopAngle - (currentRotation % 360);
+            
+            // Apply rotation via CSS
+            canvas.style.transform = `rotate(${totalRotation}deg)`;
+            
+            // Wait for transition to finish
+            setTimeout(() => {
+                handleResult(selectedNumber);
+                currentRotation = totalRotation;
+                isSpinning = false;
+            }, spinDuration);
+        }
+
+        function handleResult(number) {
+            const school = schools[currentTurnIndex];
+            
+            // Record
+            records.push({ school, number });
+            
+            // Remove from available
+            availableNumbers = availableNumbers.filter(n => n !== number);
+            
+            // Fire Confetti
+            confetti({
+                particleCount: 150,
+                spread: 80,
+                origin: { y: 0.6 },
+                colors: ['#26ccff', '#a25afd', '#ff5e7e', '#88ff5a', '#fcff42', '#ffa62d', '#ff36ff']
+            });
+
+            // Show Result Modal
+            resultSchool.textContent = school;
+            resultNumber.textContent = number;
+            resultOverlay.classList.remove('hidden');
+            
+            // Play sound (simulated by visual effects as per instructions to avoid external urls)
+        }
+
+        function continueNextTurn() {
+            resultOverlay.classList.add('hidden');
+            
+            // Update UI
+            updateRecordsUI();
+            
+            // Reset canvas rotation internally without animation for redraw
+            canvas.style.transition = 'none';
+            canvas.style.transform = 'rotate(0deg)';
+            currentRotation = 0;
+            
+            // Force reflow
+            void canvas.offsetWidth; 
+            
+            // Redraw wheel with new numbers
+            drawWheel();
+            updateNumbersLeftUI();
+            
+            // Restore transition
+            canvas.style.transition = 'transform 4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+
+            // Advance turn
+            currentTurnIndex++;
+            
+            updateQueueUI();
+            updateCurrentSpinnerDisplay();
+            
+            // Check if last school just finished (10th spin might remain for a 10th school, but we only have 10 schools)
+            if(currentTurnIndex >= schools.length && availableNumbers.length > 0) {
+                 // Edge case: if we have more numbers than schools, we stop here.
+                 // In this specific requirement: 10 schools (SK Gas is one line, rest are 9. Let's count:
+                 // 1. SK GAS
+                 // 2. SK ST MARY TOWN (M)
+                 // 3. SK ST MARY CONVENT
+                 // 4. SK TAMAN RIMBA
+                 // 5. SK MAWAR
+                 // 6. SK SRI TANJUNG PAPAT 1
+                 // 7. SK SUNGAI ANIB III
+                 // 8. SK ST MONICA
+                 // 9. SK SUNG SIEW
+                 // 10. SK MELANTA JAYA
+                 // Total 10 schools, 10 numbers. Perfect match.
+            }
+        }
+
+        // Event Listeners
+        spinBtn.addEventListener('click', spin);
+        continueBtn.addEventListener('click', continueNextTurn);
+
+        // Initialization
+        initQueue();
+        updateNumbersLeftUI();
+        drawWheel();
+
+    </script>
+</body>
+</html>
